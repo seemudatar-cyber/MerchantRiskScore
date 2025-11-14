@@ -1,5 +1,6 @@
-import { type Merchant, type InsertMerchant } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { type Merchant, type InsertMerchant, merchants } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getAllMerchants(): Promise<Merchant[]>;
@@ -8,21 +9,34 @@ export interface IStorage {
   updateMerchantStatus(id: string, status: string): Promise<Merchant | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private merchants: Map<string, Merchant>;
-
-  constructor() {
-    this.merchants = new Map();
-  }
-
+export class DbStorage implements IStorage {
   async getAllMerchants(): Promise<Merchant[]> {
-    return Array.from(this.merchants.values()).sort(
-      (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
-    );
+    const result = await db
+      .select()
+      .from(merchants)
+      .orderBy(merchants.submittedAt);
+    
+    return result.map(merchant => ({
+      ...merchant,
+      submittedAt: merchant.submittedAt || new Date(),
+    }));
   }
 
   async getMerchantById(id: string): Promise<Merchant | undefined> {
-    return this.merchants.get(id);
+    const result = await db
+      .select()
+      .from(merchants)
+      .where(eq(merchants.id, id))
+      .limit(1);
+
+    if (result.length === 0) {
+      return undefined;
+    }
+
+    return {
+      ...result[0],
+      submittedAt: result[0].submittedAt || new Date(),
+    };
   }
 
   async createMerchant(
@@ -30,31 +44,38 @@ export class MemStorage implements IStorage {
     riskScore: number,
     riskLevel: string
   ): Promise<Merchant> {
-    const id = randomUUID();
-    const merchant: Merchant = {
-      ...insertMerchant,
-      id,
-      riskScore,
-      riskLevel,
-      status: "pending",
-      submittedAt: new Date(),
+    const result = await db
+      .insert(merchants)
+      .values({
+        ...insertMerchant,
+        riskScore,
+        riskLevel,
+        status: "pending",
+      })
+      .returning();
+
+    return {
+      ...result[0],
+      submittedAt: result[0].submittedAt || new Date(),
     };
-    this.merchants.set(id, merchant);
-    return merchant;
   }
 
   async updateMerchantStatus(id: string, status: string): Promise<Merchant | undefined> {
-    const merchant = this.merchants.get(id);
-    if (!merchant) {
+    const result = await db
+      .update(merchants)
+      .set({ status })
+      .where(eq(merchants.id, id))
+      .returning();
+
+    if (result.length === 0) {
       return undefined;
     }
-    const updatedMerchant: Merchant = {
-      ...merchant,
-      status,
+
+    return {
+      ...result[0],
+      submittedAt: result[0].submittedAt || new Date(),
     };
-    this.merchants.set(id, updatedMerchant);
-    return updatedMerchant;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();
