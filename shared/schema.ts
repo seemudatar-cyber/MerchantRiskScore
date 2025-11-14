@@ -31,7 +31,7 @@ export const insertMerchantSchema = createInsertSchema(merchants).omit({
   annualRevenue: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, "Annual revenue must be a positive number"),
   monthlyTransactionVolume: z.string().refine((val) => !isNaN(Number(val)) && Number(val) > 0, "Monthly transaction volume must be a positive number"),
   country: z.string().min(2, "Country is required"),
-  businessAge: z.number().min(0, "Business age must be at least 0").max(200, "Business age seems too high"),
+  businessAge: z.coerce.number().min(0, "Business age must be at least 0").max(200, "Business age seems too high"),
   contactEmail: z.string().email("Invalid email address"),
   contactPhone: z.string().min(10, "Phone number must be at least 10 characters"),
 });

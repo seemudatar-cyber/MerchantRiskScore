@@ -207,7 +207,6 @@ export default function Onboarding() {
                           type="number"
                           placeholder="0"
                           {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                           data-testid="input-business-age"
                         />
                       </FormControl>
