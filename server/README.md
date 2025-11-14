@@ -1,7 +1,7 @@
 # Merchant Risk Assessment Platform
 
 ## Overview
-Merchant Risk Score is a web application that calculates risk scores for merchant applications using custom rules and displays them in an interactive dashboard.
+Merchant Risk Score is a web application that calculates risk scores for merchant applications using custom rules and displays them in an interactive dashboard...
 
 ## Setup
 To get the project running on Replit or locally:
