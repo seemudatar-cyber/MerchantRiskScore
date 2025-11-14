@@ -1,37 +1,59 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type Merchant, type InsertMerchant } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getAllMerchants(): Promise<Merchant[]>;
+  getMerchantById(id: string): Promise<Merchant | undefined>;
+  createMerchant(merchant: InsertMerchant, riskScore: number, riskLevel: string): Promise<Merchant>;
+  updateMerchantStatus(id: string, status: string): Promise<Merchant | undefined>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private merchants: Map<string, Merchant>;
 
   constructor() {
-    this.users = new Map();
+    this.merchants = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getAllMerchants(): Promise<Merchant[]> {
+    return Array.from(this.merchants.values()).sort(
+      (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async getMerchantById(id: string): Promise<Merchant | undefined> {
+    return this.merchants.get(id);
+  }
+
+  async createMerchant(
+    insertMerchant: InsertMerchant,
+    riskScore: number,
+    riskLevel: string
+  ): Promise<Merchant> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const merchant: Merchant = {
+      ...insertMerchant,
+      id,
+      riskScore,
+      riskLevel,
+      status: "pending",
+      submittedAt: new Date(),
+    };
+    this.merchants.set(id, merchant);
+    return merchant;
+  }
+
+  async updateMerchantStatus(id: string, status: string): Promise<Merchant | undefined> {
+    const merchant = this.merchants.get(id);
+    if (!merchant) {
+      return undefined;
+    }
+    const updatedMerchant: Merchant = {
+      ...merchant,
+      status,
+    };
+    this.merchants.set(id, updatedMerchant);
+    return updatedMerchant;
   }
 }
 
